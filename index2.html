@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diamond Prospects · Quarter Cow Raffle Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#26262b;
+    --board-soft:#2f2f36;
+    --board-line:#3d3d46;
+    --chalk:#eeeaf5;
+    --chalk-dim:#b8b3c4;
+    --purple:#8b7fd4;
+    --purple-bright:#a99cf0;
+    --paid:#8fce9c;
+    --unpaid:#e8b46a;
+    --danger:#e08a8a;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--board);
+    background-image:radial-gradient(ellipse at 20% 0%, rgba(139,127,212,.08), transparent 55%),
+                     radial-gradient(ellipse at 90% 100%, rgba(139,127,212,.05), transparent 50%);
+    color:var(--chalk);
+    font-family:'Nunito',system-ui,sans-serif;
+    min-height:100vh;
+    padding:0 0 80px;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 16px}
+
+  /* ---------- header ---------- */
+  header{padding:26px 0 6px;text-align:center}
+  .eyebrow{
+    font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--purple-bright);font-weight:800;
+  }
+  h1{
+    font-family:'Patrick Hand',cursive;
+    font-size:clamp(30px,8vw,42px);
+    line-height:1.05;margin-top:6px;
+    text-shadow:0 0 18px rgba(169,156,240,.25);
+  }
+  .drawdate{color:var(--chalk-dim);font-size:13px;margin-top:6px}
+  .chalkline{
+    height:5px;border-radius:3px;margin:16px auto 0;max-width:520px;
+    background:repeating-linear-gradient(90deg,var(--chalk) 0 14px,rgba(238,234,245,.35) 14px 20px);
+    opacity:.55;
+  }
+
+  /* ---------- cow progress ---------- */
+  .cow-card{padding:18px 0 4px;text-align:center}
+  .cow-card svg{width:min(340px,86%);height:auto;display:block;margin:0 auto}
+  .cut{fill:transparent;stroke:var(--chalk-dim);stroke-width:1.6;transition:fill .6s ease}
+  .cut.filled{fill:var(--purple)}
+  .cut.partial{fill:rgba(139,127,212,.45)}
+  .cow-outline{fill:none;stroke:var(--chalk);stroke-width:2.4;stroke-linejoin:round}
+  .cut-label{font-family:'Nunito',sans-serif;font-size:7.5px;font-weight:800;fill:var(--chalk);letter-spacing:.04em}
+  .goal-line{
+    font-family:'Patrick Hand',cursive;font-size:22px;margin-top:8px;
+  }
+  .goal-line b{color:var(--purple-bright)}
+  .goal-edit{
+    background:none;border:none;color:var(--chalk-dim);font-size:12px;
+    text-decoration:underline dotted;cursor:pointer;font-family:'Nunito',sans-serif;margin-top:2px;
+  }
+
+  /* ---------- stat row ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .stat{
+    background:var(--board-soft);border:1px solid var(--board-line);
+    border-radius:var(--radius);padding:14px 8px;text-align:center;
+  }
+  .stat .num{font-family:'Patrick Hand',cursive;font-size:clamp(22px,6vw,30px);line-height:1}
+  .stat .lbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--chalk-dim);margin-top:5px;font-weight:700}
+  .stat.money .num{color:var(--paid)}
+  .stat.owed .num{color:var(--unpaid)}
+
+  /* ---------- form ---------- */
+  .panel{
+    background:var(--board-soft);border:1px solid var(--board-line);
+    border-radius:var(--radius);padding:16px;margin-top:18px;
+  }
+  .panel h2{font-family:'Patrick Hand',cursive;font-size:22px;margin-bottom:12px}
+  .field{margin-bottom:12px}
+  label{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--chalk-dim);margin-bottom:5px}
+  input[type=text],input[type=number],select{
+    width:100%;padding:12px;border-radius:10px;
+    border:1px solid var(--board-line);background:var(--board);
+    color:var(--chalk);font-family:'Nunito',sans-serif;font-size:16px;
+  }
+  input:focus,select:focus,button:focus-visible{outline:2px solid var(--purple-bright);outline-offset:1px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ticket-hint{font-size:12px;color:var(--chalk-dim);margin-top:4px}
+  .btn{
+    width:100%;padding:14px;border:none;border-radius:10px;cursor:pointer;
+    font-family:'Patrick Hand',cursive;font-size:20px;letter-spacing:.03em;
+    background:var(--purple);color:#1c1c22;transition:transform .06s ease, background .2s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn:hover{background:var(--purple-bright)}
+
+  /* ---------- ledger ---------- */
+  .ledger-head{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 10px}
+  .ledger-head h2{font-family:'Patrick Hand',cursive;font-size:24px}
+  .export{
+    background:none;border:1px solid var(--board-line);color:var(--chalk-dim);
+    padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;
+    font-family:'Nunito',sans-serif;
+  }
+  .export:hover{color:var(--chalk);border-color:var(--chalk-dim)}
+  .entry{
+    background:var(--board-soft);border:1px solid var(--board-line);
+    border-radius:var(--radius);padding:12px 14px;margin-bottom:9px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .entry .who{flex:1;min-width:0}
+  .entry .name{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .entry .meta{font-size:12px;color:var(--chalk-dim);margin-top:2px}
+  .entry .amt{font-family:'Patrick Hand',cursive;font-size:20px;min-width:52px;text-align:right}
+  .pill{
+    border:none;border-radius:999px;padding:6px 11px;font-size:11px;font-weight:800;
+    letter-spacing:.05em;cursor:pointer;font-family:'Nunito',sans-serif;white-space:nowrap;
+  }
+  .pill.paid{background:rgba(143,206,156,.16);color:var(--paid)}
+  .pill.unpaid{background:rgba(232,180,106,.16);color:var(--unpaid)}
+  .del{
+    background:none;border:none;color:var(--chalk-dim);cursor:pointer;
+    font-size:16px;padding:4px 2px;line-height:1;
+  }
+  .del:hover{color:var(--danger)}
+  .empty{
+    text-align:center;color:var(--chalk-dim);padding:28px 12px;
+    border:1.5px dashed var(--board-line);border-radius:var(--radius);
+    font-family:'Patrick Hand',cursive;font-size:19px;
+  }
+  .storage-note{
+    margin-top:20px;text-align:center;font-size:11px;color:var(--chalk-dim);
+  }
+  .storage-note.warn{color:var(--unpaid)}
+  @media (prefers-reduced-motion: reduce){ .cut{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Diamond Prospects × Diamond L Farms</div>
+    <h1>Quarter Cow Raffle Tracker</h1>
+    <div class="drawdate">$10 per ticket · Drawing live on Facebook 8/7/2026</div>
+    <div class="chalkline" aria-hidden="true"></div>
+  </header>
+
+  <section class="cow-card" aria-label="Progress toward goal">
+    <svg viewBox="0 0 300 170" role="img" aria-labelledby="cowTitle">
+      <title id="cowTitle">Cow diagram filling in as ticket sales grow</title>
+      <!-- cuts: filled in sale order -->
+      <rect class="cut" id="cut0" x="60"  y="52" width="46" height="38" rx="3"/>
+      <rect class="cut" id="cut1" x="108" y="52" width="36" height="38" rx="3"/>
+      <rect class="cut" id="cut2" x="146" y="52" width="42" height="38" rx="3"/>
+      <rect class="cut" id="cut3" x="190" y="52" width="46" height="38" rx="3"/>
+      <rect class="cut" id="cut4" x="60"  y="92" width="56" height="34" rx="3"/>
+      <rect class="cut" id="cut5" x="118" y="92" width="40" height="34" rx="3"/>
+      <rect class="cut" id="cut6" x="160" y="92" width="46" height="34" rx="3"/>
+      <rect class="cut" id="cut7" x="208" y="92" width="28" height="34" rx="3"/>
+      <!-- simple chalk cow outline around the cuts -->
+      <path class="cow-outline" d="M50 60
+        C44 40 52 30 62 32 L66 22 L72 32 L84 30 L88 20 L93 31
+        C120 24 200 24 238 34
+        C256 38 262 52 258 68
+        L256 92 C260 108 254 122 244 126
+        L244 152 L236 152 L234 128
+        L206 130 L204 152 L196 152 L194 130
+        L110 130 L106 152 L98 152 L96 130
+        L74 128 L72 152 L64 152 L62 126
+        C50 120 44 104 48 90 Z"/>
+      <text class="cut-label" x="83"  y="74" text-anchor="middle">CHUCK</text>
+      <text class="cut-label" x="126" y="74" text-anchor="middle">RIB</text>
+      <text class="cut-label" x="167" y="70" text-anchor="middle">SHORT</text>
+      <text class="cut-label" x="167" y="79" text-anchor="middle">LOIN</text>
+      <text class="cut-label" x="213" y="74" text-anchor="middle">ROUND</text>
+      <text class="cut-label" x="88"  y="112" text-anchor="middle">BRISKET</text>
+      <text class="cut-label" x="138" y="112" text-anchor="middle">PLATE</text>
+      <text class="cut-label" x="183" y="112" text-anchor="middle">FLANK</text>
+      <text class="cut-label" x="222" y="112" text-anchor="middle">SHANK</text>
+    </svg>
+    <div class="goal-line"><b id="soldCount">0</b> of <b id="goalCount">100</b> tickets sold</div>
+    <button class="goal-edit" id="editGoal">change goal</button>
+  </section>
+
+  <section class="stats" aria-label="Totals">
+    <div class="stat"><div class="num" id="statTickets">0</div><div class="lbl">Tickets</div></div>
+    <div class="stat money"><div class="num" id="statRaised">$0</div><div class="lbl">Collected</div></div>
+    <div class="stat owed"><div class="num" id="statOwed">$0</div><div class="lbl">Owed</div></div>
+  </section>
+
+  <section class="panel" aria-label="Add a ticket sale">
+    <h2>Log a sale</h2>
+    <div class="field">
+      <label for="buyer">Buyer name</label>
+      <input type="text" id="buyer" placeholder="e.g. Grandma Mindy" autocomplete="off">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="tickets">Tickets</label>
+        <input type="number" id="tickets" min="1" step="1" value="1" inputmode="numeric">
+        <div class="ticket-hint" id="ticketMath">= $10</div>
+      </div>
+      <div class="field">
+        <label for="method">Payment</label>
+        <select id="method">
+          <option>Cash</option>
+          <option>Venmo</option>
+          <option>Check</option>
+          <option>Cash App</option>
+          <option value="Unpaid">Not paid yet</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" id="addSale">Add to the board 🎟️</button>
+  </section>
+
+  <div class="ledger-head">
+    <h2>Sales</h2>
+    <button class="export" id="exportCsv">Export CSV</button>
+  </div>
+  <div id="ledger"></div>
+
+  <p class="storage-note" id="storageNote">Saved on this device — your list will be here next time you open the page.</p>
+</div>
+
+<script>
+(function(){
+  const PRICE = 10;
+  const KEY = 'dp-cow-raffle-v1';
+  const CUT_COUNT = 8;
+
+  // ---- storage with graceful fallback (localStorage on GitHub Pages; memory in preview) ----
+  let memory = null;
+  function canStore(){
+    try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); return true; }
+    catch(e){ return false; }
+  }
+  const persistent = canStore();
+  if(!persistent){
+    const n = document.getElementById('storageNote');
+    n.textContent = 'Preview mode: data won\u2019t save here, but it saves automatically once the page is on GitHub Pages.';
+    n.classList.add('warn');
+  }
+  function load(){
+    if(persistent){
+      try{ return JSON.parse(localStorage.getItem(KEY)) || {goal:100, sales:[]}; }
+      catch(e){ return {goal:100, sales:[]}; }
+    }
+    return memory || {goal:100, sales:[]};
+  }
+  function save(state){
+    if(persistent){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+    else{ memory = state; }
+  }
+
+  let state = load();
+
+  // ---- elements ----
+  const $ = id => document.getElementById(id);
+
+  function fmt(n){ return '$' + n.toLocaleString('en-US'); }
+
+  function render(){
+    const sold = state.sales.reduce((s,x)=>s+x.tickets,0);
+    const collected = state.sales.filter(x=>x.paid).reduce((s,x)=>s+x.tickets*PRICE,0);
+    const owed = state.sales.filter(x=>!x.paid).reduce((s,x)=>s+x.tickets*PRICE,0);
+
+    $('soldCount').textContent = sold;
+    $('goalCount').textContent = state.goal;
+    $('statTickets').textContent = sold;
+    $('statRaised').textContent = fmt(collected);
+    $('statOwed').textContent = fmt(owed);
+
+    // cow fill: 8 cuts, each = goal/8
+    const per = state.goal / CUT_COUNT;
+    for(let i=0;i<CUT_COUNT;i++){
+      const el = $('cut'+i);
+      el.classList.remove('filled','partial');
+      if(sold >= per*(i+1)) el.classList.add('filled');
+      else if(sold > per*i) el.classList.add('partial');
+    }
+
+    // ledger
+    const ledger = $('ledger');
+    ledger.innerHTML = '';
+    if(state.sales.length === 0){
+      ledger.innerHTML = '<div class="empty">No tickets sold yet — go get \u2019em! 🥎</div>';
+      return;
+    }
+    const sorted = [...state.sales].sort((a,b)=>b.ts-a.ts);
+    for(const s of sorted){
+      const div = document.createElement('div');
+      div.className = 'entry';
+      const d = new Date(s.ts);
+      const dateStr = (d.getMonth()+1)+'/'+d.getDate();
+      div.innerHTML =
+        '<div class="who">'+
+          '<div class="name"></div>'+
+          '<div class="meta">'+s.tickets+' ticket'+(s.tickets>1?'s':'')+' · '+esc(s.method)+' · '+dateStr+'</div>'+
+        '</div>'+
+        '<div class="amt">'+fmt(s.tickets*PRICE)+'</div>'+
+        '<button class="pill '+(s.paid?'paid':'unpaid')+'" aria-label="Toggle paid status">'+(s.paid?'PAID':'OWED')+'</button>'+
+        '<button class="del" aria-label="Delete sale">✕</button>';
+      div.querySelector('.name').textContent = s.name;
+      div.querySelector('.pill').addEventListener('click', ()=>{
+        s.paid = !s.paid;
+        if(s.paid && s.method==='Unpaid') s.method = 'Cash';
+        save(state); render();
+      });
+      div.querySelector('.del').addEventListener('click', ()=>{
+        if(confirm('Delete '+s.name+'\u2019s sale ('+s.tickets+' tickets)?')){
+          state.sales = state.sales.filter(x=>x.id!==s.id);
+          save(state); render();
+        }
+      });
+      ledger.appendChild(div);
+    }
+  }
+
+  function esc(str){
+    return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---- add sale ----
+  $('tickets').addEventListener('input', ()=>{
+    const n = Math.max(1, parseInt($('tickets').value)||1);
+    $('ticketMath').textContent = '= ' + fmt(n*PRICE);
+  });
+
+  $('addSale').addEventListener('click', ()=>{
+    const name = $('buyer').value.trim();
+    const tickets = Math.max(1, parseInt($('tickets').value)||1);
+    const method = $('method').value;
+    if(!name){ $('buyer').focus(); return; }
+    state.sales.push({
+      id: Date.now()+'-'+Math.random().toString(36).slice(2,7),
+      name, tickets, method,
+      paid: method !== 'Unpaid',
+      ts: Date.now()
+    });
+    save(state);
+    $('buyer').value=''; $('tickets').value=1; $('method').value='Cash';
+    $('ticketMath').textContent='= $10';
+    render();
+  });
+
+  $('buyer').addEventListener('keydown', e=>{ if(e.key==='Enter') $('addSale').click(); });
+
+  // ---- goal ----
+  $('editGoal').addEventListener('click', ()=>{
+    const g = prompt('Ticket goal:', state.goal);
+    const n = parseInt(g);
+    if(n && n>0){ state.goal = n; save(state); render(); }
+  });
+
+  // ---- CSV export ----
+  $('exportCsv').addEventListener('click', ()=>{
+    const rows = [['Buyer','Tickets','Amount','Payment','Paid','Date']];
+    for(const s of state.sales){
+      rows.push([s.name, s.tickets, s.tickets*PRICE, s.method, s.paid?'Yes':'No', new Date(s.ts).toLocaleDateString()]);
+    }
+    const csv = rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cow-raffle-sales.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
